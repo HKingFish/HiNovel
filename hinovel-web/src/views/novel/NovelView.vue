@@ -5659,6 +5659,7 @@ const handleEditorBlur = () => {
 }
 
 .outline-textarea :deep(.el-textarea__inner) {
+    cursor: var(--editor-text-cursor, text);
     background: #f8f9fa;
     border: 1px solid #dadce0;
     border-radius: 8px;

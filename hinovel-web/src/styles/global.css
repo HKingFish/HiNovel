@@ -1,100 +1,111 @@
 :root {
-  --ink: #23372f;
-  --pine: #285545;
-  --pine-deep: #193e32;
-  --sage: #e8eee6;
-  --paper: #f6f6ef;
-  --surface: #fffefa;
-  --rule: #d7dcd2;
-  --muted: #5e6c63;
-  --display-font: Georgia, "Noto Serif CJK SC", "Songti SC", "STSong", "SimSun", serif;
-  --ui-font: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --shell-height: 64px;
-  --el-color-primary: var(--pine);
-  --el-color-primary-rgb: 40, 85, 69;
-  --el-color-primary-dark-2: var(--pine-deep);
-  --el-color-primary-light-3: #507463;
-  --el-color-primary-light-5: #88a493;
-  --el-color-primary-light-7: #b5c8b9;
-  --el-color-primary-light-8: #cedbcf;
-  --el-color-primary-light-9: var(--sage);
-  --el-color-success: #4d7355;
-  --el-color-warning: #946619;
-  --el-color-danger: #a6443b;
-  --el-text-color-primary: var(--ink);
-  --el-text-color-regular: #405047;
-  --el-border-color: var(--rule);
-  --el-border-radius-base: 6px;
-  --el-font-family: var(--ui-font);
+    /* 双层描边使编辑区鼠标指针在深浅背景下均可辨认。 */
+    --editor-text-cursor: url('../assets/text-cursor.svg') 16 16, text;
+    --ink: #23372f;
+    --pine: #285545;
+    --pine-deep: #193e32;
+    --sage: #e8eee6;
+    --paper: #f6f6ef;
+    --surface: #fffefa;
+    --rule: #d7dcd2;
+    --muted: #5e6c63;
+    --display-font: Georgia, 'Noto Serif CJK SC', 'Songti SC', 'STSong', 'SimSun', serif;
+    --ui-font: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --shell-height: 64px;
+    --el-color-primary: var(--pine);
+    --el-color-primary-rgb: 40, 85, 69;
+    --el-color-primary-dark-2: var(--pine-deep);
+    --el-color-primary-light-3: #507463;
+    --el-color-primary-light-5: #88a493;
+    --el-color-primary-light-7: #b5c8b9;
+    --el-color-primary-light-8: #cedbcf;
+    --el-color-primary-light-9: var(--sage);
+    --el-color-success: #4d7355;
+    --el-color-warning: #946619;
+    --el-color-danger: #a6443b;
+    --el-text-color-primary: var(--ink);
+    --el-text-color-regular: #405047;
+    --el-border-color: var(--rule);
+    --el-border-radius-base: 6px;
+    --el-font-family: var(--ui-font);
 }
 
 * {
-  box-sizing: border-box;
+    box-sizing: border-box;
 }
 
-body, h1, h2, h3, h4, p {
-  margin: 0;
+body,
+h1,
+h2,
+h3,
+h4,
+p {
+    margin: 0;
 }
 
 body {
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--ui-font);
-  -webkit-font-smoothing: antialiased;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--ui-font);
+    -webkit-font-smoothing: antialiased;
 }
 
-button, input, textarea {
-  font: inherit;
+button,
+input,
+textarea {
+    font: inherit;
 }
 
 a {
-  color: var(--pine);
+    color: var(--pine);
 }
 
 :focus-visible {
-  outline: 2px solid var(--pine);
-  outline-offset: 3px;
+    outline: 2px solid var(--pine);
+    outline-offset: 3px;
 }
 
 .el-dialog {
-  max-width: calc(100% - 24px);
-  border-radius: 12px;
+    max-width: calc(100% - 24px);
+    border-radius: 12px;
 }
 
 .el-message-box {
-  max-width: calc(100% - 24px);
+    max-width: calc(100% - 24px);
 }
 
 .el-drawer {
-  max-width: 100%;
+    max-width: 100%;
 }
 
 .el-table {
-  --el-table-header-bg-color: var(--sage);
+    --el-table-header-bg-color: var(--sage);
 }
 
 .page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
 }
 
 @media (max-width: 700px) {
-  :root {
-    --shell-height: 96px;
-  }
+    :root {
+        --shell-height: 96px;
+    }
 
-  .el-dialog {
-    --el-dialog-margin-top: 4vh;
-  }
+    .el-dialog {
+        --el-dialog-margin-top: 4vh;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    scroll-behavior: auto !important;
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
-  }
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
 }

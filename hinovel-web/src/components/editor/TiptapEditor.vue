@@ -1155,7 +1155,7 @@ onBeforeUnmount(() => {
     padding: 20px clamp(14px, 3.2vw, 54px);
     font-family: var(--display-font);
     color: var(--ink);
-    cursor: text;
+    cursor: var(--editor-text-cursor, text);
     background: var(--editor-bg-color, #fefefe);
     caret-color: var(--editor-caret-color, var(--pine));
 }
