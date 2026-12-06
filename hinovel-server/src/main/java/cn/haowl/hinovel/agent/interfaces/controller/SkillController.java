@@ -38,7 +38,7 @@ public class SkillController {
         StpUtil.checkLogin();
         return ApiResponse.success(skillService.listBuiltin().stream()
             .map(skill -> new SkillListItemResponse(
-                skill.getId().intValue(), skill.getName(), skill.getDescription()))
+                skill.getKey(), skill.getName(), skill.getDescription()))
                 .toList());
     }
 }

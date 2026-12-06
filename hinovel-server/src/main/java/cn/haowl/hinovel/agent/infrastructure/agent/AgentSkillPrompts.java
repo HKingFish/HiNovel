@@ -4,7 +4,7 @@ import cn.haowl.hinovel.agent.domain.entity.AgentSkill;
 
 import java.util.List;
 
-import static cn.haowl.hinovel.agent.constant.SkillConstants.DE_AI_SKILL_ID;
+import static cn.haowl.hinovel.agent.constant.SkillConstants.DE_AI_SKILL_KEY;
 
 /**
  * @author : haowl
@@ -31,9 +31,11 @@ public final class AgentSkillPrompts {
             for (AgentSkill skill : skills) {
                 section.append("- ").append(skill.getName()).append("：").append(skill.getDescription()).append('\n');
             }
-            section.append("需要作者风格时先用 loadSkill 读取匹配的 Skill 正文，再生成内容。")
+            section.append("按当前任务与目录描述匹配 Skill。涉及去 AI 味诊断、人物对白、依据样稿匹配文风或章节审稿时，")
+                    .append("先用 loadSkill 读取对应的已挂载 Skill，再处理任务。")
+                    .append("遵循当前任务要求的输出格式及修改范围。")
                     .append("已随当前执行提供的 Skill 无需再次读取。");
-            if (skills.stream().anyMatch(skill -> DE_AI_SKILL_ID.equals(skill.getId()))) {
+            if (skills.stream().anyMatch(skill -> DE_AI_SKILL_KEY.equals(skill.getKey()))) {
                 section.append("直接写作或润色时，如本次执行尚未提供去 AI 味的读取结果，先用 loadSkill 读取。");
             }
         }

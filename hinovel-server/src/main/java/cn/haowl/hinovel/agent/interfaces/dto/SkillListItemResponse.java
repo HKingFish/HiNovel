@@ -13,9 +13,9 @@ import lombok.Value;
 public class SkillListItemResponse {
 
     /**
-     * 随资源发布的稳定 ID。
+     * 随资源发布的稳定键。
      */
-    int id;
+    String key;
 
     /**
      * 显示名称。

@@ -325,8 +325,8 @@ CREATE TABLE IF NOT EXISTS agent_chat_message (
 -- Agent 与内置 Skill 的挂载关系
 CREATE TABLE IF NOT EXISTS agent_skill_binding (
     agent_id BIGINT NOT NULL COMMENT 'Agent ID',
-    skill_id BIGINT NOT NULL COMMENT '内置 Skill ID',
-    PRIMARY KEY (agent_id, skill_id)
+    skill_key VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '内置 Skill 键',
+    PRIMARY KEY (agent_id, skill_key)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Agent 与 Skill 绑定表';
 
 -- --------------------------------------------------------

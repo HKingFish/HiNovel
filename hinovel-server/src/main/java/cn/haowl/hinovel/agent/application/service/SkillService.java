@@ -14,15 +14,18 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
-import java.util.Comparator;
-import java.util.HashMap;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import static cn.haowl.hinovel.agent.constant.SkillConstants.COLD_SUSPENSE_SKILL_ID;
-import static cn.haowl.hinovel.agent.constant.SkillConstants.DE_AI_SKILL_ID;
-import static cn.haowl.hinovel.agent.constant.SkillConstants.WARM_NARRATIVE_SKILL_ID;
+import static cn.haowl.hinovel.agent.constant.SkillConstants.AUTHOR_STYLE_SKILL_KEY;
+import static cn.haowl.hinovel.agent.constant.SkillConstants.CHAPTER_REVIEW_SKILL_KEY;
+import static cn.haowl.hinovel.agent.constant.SkillConstants.COLD_SUSPENSE_SKILL_KEY;
+import static cn.haowl.hinovel.agent.constant.SkillConstants.DE_AI_SKILL_KEY;
+import static cn.haowl.hinovel.agent.constant.SkillConstants.DIALOGUE_SKILL_KEY;
+import static cn.haowl.hinovel.agent.constant.SkillConstants.WARM_NARRATIVE_SKILL_KEY;
 import static cn.haowl.hinovel.agent.enums.SkillErrorCodeConstants.SKILL_NOT_EXISTS;
 import static cn.haowl.hinovel.common.exception.util.ServiceExceptionUtil.exception;
 
@@ -41,9 +44,9 @@ public class SkillService {
     private SkillRepository skillRepository;
 
     /**
-     * 按稳定 ID 索引已校验的目录元数据。
+     * 按稳定键索引已校验的目录元数据。
      */
-    private Map<Long, AgentSkill> catalog;
+    private Map<String, AgentSkill> catalog;
 
     /**
      * 启动时校验目录及所有正文。
@@ -51,58 +54,59 @@ public class SkillService {
     @PostConstruct
     void loadCatalog() {
         try (var input = new ClassPathResource("skills/catalog.json").getInputStream()) {
-            Map<Long, AgentSkill> entries = new HashMap<>();
+            Map<String, AgentSkill> entries = new LinkedHashMap<>();
             List<AgentSkill> skills = new ObjectMapper().readValue(input, new TypeReference<>() {});
             for (AgentSkill skill : skills) {
                 if (skill.getName() == null || skill.getName().isBlank()
                         || skill.getDescription() == null || skill.getDescription().isBlank()
-                        || entries.putIfAbsent(skill.getId(), skill) != null
-                        || readResource(skill.getId()).isBlank()) {
-                    throw new IllegalStateException("内置 Skill 资源无效，ID=" + skill.getId());
+                        || skill.getKey() == null || !skill.getKey().matches("[a-z0-9]+(?:-[a-z0-9]+)*")
+                        || entries.putIfAbsent(skill.getKey(), skill) != null
+                        || readResource(skill).isBlank()) {
+                    throw new IllegalStateException("内置 Skill 资源无效，key=" + skill.getKey());
                 }
             }
-            if (!entries.keySet().equals(Set.of(COLD_SUSPENSE_SKILL_ID, WARM_NARRATIVE_SKILL_ID, DE_AI_SKILL_ID))
+            if (!entries.keySet().equals(Set.of(COLD_SUSPENSE_SKILL_KEY, WARM_NARRATIVE_SKILL_KEY,
+                    DE_AI_SKILL_KEY, DIALOGUE_SKILL_KEY, AUTHOR_STYLE_SKILL_KEY, CHAPTER_REVIEW_SKILL_KEY))
                     || skills.stream().map(AgentSkill::getName).distinct().count() != skills.size()) {
-                throw new IllegalStateException("内置 Skill 目录 ID 或名称无效");
+                throw new IllegalStateException("内置 Skill 目录的键或名称无效");
             }
-            catalog = Map.copyOf(entries);
+            catalog = Collections.unmodifiableMap(entries);
         } catch (IOException e) {
             throw new UncheckedIOException("无法初始化内置 Skill 目录", e);
         }
     }
 
     /**
-     * 按 ID 顺序返回内置 Skill 元数据。
+     * 按目录顺序返回内置 Skill 元数据。
      */
     public List<AgentSkill> listBuiltin() {
-        return catalog.values().stream()
-                .sorted(Comparator.comparing(AgentSkill::getId))
-                .toList();
+        return List.copyOf(catalog.values());
     }
 
     /**
      * 在 Read Tool 校验挂载后读取完整正文。
      */
-    public String readContent(Long skillId) {
-        if (skillId == null || !catalog.containsKey(skillId)) {
+    public String readContent(String skillKey) {
+        AgentSkill skill = skillKey == null ? null : catalog.get(skillKey);
+        if (skill == null) {
             throw exception(SKILL_NOT_EXISTS);
         }
         try {
-            String content = readResource(skillId);
+            String content = readResource(skill);
             if (content.isBlank()) {
-                throw new IllegalStateException("内置 Skill 正文为空，ID=" + skillId);
+                throw new IllegalStateException("内置 Skill 正文为空，key=" + skillKey);
             }
             return content;
         } catch (IOException e) {
-            throw new UncheckedIOException("无法读取内置 Skill，ID=" + skillId, e);
+            throw new UncheckedIOException("无法读取内置 Skill，key=" + skillKey, e);
         }
     }
 
     /**
      * 查询 Agent 的有效挂载。
      */
-    public List<Long> listBoundSkillIds(Long agentId) {
-        return skillRepository.findSkillIdsByAgentId(agentId).stream().filter(catalog::containsKey).toList();
+    public List<String> listBoundSkillKeys(Long agentId) {
+        return skillRepository.findSkillKeysByAgentId(agentId).stream().filter(catalog::containsKey).toList();
     }
 
     /**
@@ -110,7 +114,7 @@ public class SkillService {
      */
     public List<AgentSkillBinding> listBindings(Collection<Long> agentIds) {
         return skillRepository.findByAgentIds(agentIds).stream()
-            .filter(binding -> catalog.containsKey(binding.getSkillId()))
+            .filter(binding -> catalog.containsKey(binding.getSkillKey()))
             .toList();
     }
 
@@ -118,27 +122,28 @@ public class SkillService {
      * 查询当前 Agent 已挂载的内置 Skill 元数据。
      */
     public List<AgentSkill> listBoundSkills(Long agentId) {
-        return listBoundSkillIds(agentId).stream().map(catalog::get).toList();
+        return listBoundSkillKeys(agentId).stream().map(catalog::get).toList();
     }
 
     /**
      * 验证并替换调用方已获准编辑的 Agent 的挂载。
      */
-    public void replaceAgentBindings(Long agentId, List<Long> skillIds) {
-        if (skillIds == null) {
+    public void replaceAgentBindings(Long agentId, List<String> skillKeys) {
+        if (skillKeys == null) {
             return;
         }
-        List<Long> ids = skillIds.stream().distinct().toList();
-        if (ids.stream().anyMatch(id -> id == null || !catalog.containsKey(id))) {
+        List<String> keys = skillKeys.stream().distinct().toList();
+        if (keys.stream().anyMatch(key -> key == null || !catalog.containsKey(key))) {
             throw exception(SKILL_NOT_EXISTS);
         }
-        skillRepository.replaceBindings(agentId, ids);
+        skillRepository.replaceBindings(agentId, keys);
     }
 
     /**
      * 以 UTF-8 读取 classpath 内的正文。
      */
-    private String readResource(Long skillId) throws IOException {
-        return new ClassPathResource("skills/" + skillId + ".md").getContentAsString(StandardCharsets.UTF_8);
+    private String readResource(AgentSkill skill) throws IOException {
+        return new ClassPathResource("skills/" + skill.getKey() + "/SKILL.md")
+                .getContentAsString(StandardCharsets.UTF_8);
     }
 }

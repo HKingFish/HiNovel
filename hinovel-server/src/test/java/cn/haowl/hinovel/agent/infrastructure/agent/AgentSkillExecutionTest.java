@@ -112,12 +112,12 @@ class AgentSkillExecutionTest {
     @ValueSource(booleans = {true, false})
     void chatKeepsOnlySuccessesInHistoryAndEveryReadInTheLog(boolean styleSucceeds) {
         SkillService skills = mock(SkillService.class);
-        when(skills.listBoundSkills(AGENT_ID)).thenReturn(List.of(skill(1L, STYLE), skill(3L, DEFAULT_SKILL)));
-        when(skills.readContent(3L)).thenReturn(DEFAULT_BODY);
+        when(skills.listBoundSkills(AGENT_ID)).thenReturn(List.of(skill("cold-suspense", STYLE), skill("fiction-humanizer", DEFAULT_SKILL)));
+        when(skills.readContent("fiction-humanizer")).thenReturn(DEFAULT_BODY);
         if (styleSucceeds) {
-            when(skills.readContent(1L)).thenReturn(STYLE_BODY);
+            when(skills.readContent("cold-suspense")).thenReturn(STYLE_BODY);
         } else {
-            when(skills.readContent(1L)).thenThrow(new IllegalStateException("资源不可读"));
+            when(skills.readContent("cold-suspense")).thenThrow(new IllegalStateException("资源不可读"));
         }
 
         String text = "夜里，她推开了门。";
@@ -204,29 +204,33 @@ class AgentSkillExecutionTest {
     }
 
     /**
-     * 验证同步审核也能读取 Skill。
+     * 验证同步审核读取章节审稿 Skill。
      */
     @Test
-    void editorCanUseTheSameReadToolInASynchronousExecution() {
+    void editorCanLoadChapterReviewInASynchronousExecution() {
+        String reviewSkill = "章节审稿";
+        String reviewBody = "每条问题附能定位的原文片段、影响和可执行建议。";
         SkillService skills = mock(SkillService.class);
-        when(skills.listBoundSkills(AGENT_ID)).thenReturn(List.of(skill(1L, STYLE)));
-        when(skills.readContent(1L)).thenReturn(STYLE_BODY);
+        when(skills.listBoundSkills(AGENT_ID)).thenReturn(List.of(skill("chapter-review", reviewSkill)));
+        when(skills.readContent("chapter-review")).thenReturn(reviewBody);
         LlmProviderPort provider = mock(LlmProviderPort.class);
         when(provider.getChatModel()).thenReturn(new ChatModel() {
             @Override
             public ChatResponse doChat(ChatRequest request) {
                 if (request.messages().getLast() instanceof ToolExecutionResultMessage result) {
-                    assertEquals(STYLE_BODY, result.text());
+                    assertEquals(reviewBody, result.text());
                     return response(AiMessage.from("审核结果"));
                 }
-                return response(AiMessage.from(readStyle()));
+                var requestToLoadReview = ToolExecutionRequest.builder().id("review-1").name("loadSkill")
+                        .arguments("{\"name\":\"章节审稿\"}").build();
+                return response(AiMessage.from(requestToLoadReview));
             }
         });
         AiServiceFactory factory = factory(skills, provider, mock(LlmCallLogService.class));
         var call = factory.prepareNovelCall(NOVEL_ID, AgentRoleEnum.EDITOR, USER_ID, "审核");
 
         assertEquals("审核结果", factory.buildNovelAssistant(call, false).chat(call.getSystemPrompt(), "审核文本"));
-        assertEquals(List.of(STYLE), call.getSkillTool().loadedNames());
+        assertEquals(List.of(reviewSkill), call.getSkillTool().loadedNames());
     }
 
     /**
@@ -235,8 +239,8 @@ class AgentSkillExecutionTest {
     @Test
     void cancellationAfterDefaultLoadStillRecordsTheRead() {
         SkillService skills = mock(SkillService.class);
-        when(skills.listBoundSkills(AGENT_ID)).thenReturn(List.of(skill(3L, DEFAULT_SKILL)));
-        when(skills.readContent(3L)).thenReturn(DEFAULT_BODY);
+        when(skills.listBoundSkills(AGENT_ID)).thenReturn(List.of(skill("fiction-humanizer", DEFAULT_SKILL)));
+        when(skills.readContent("fiction-humanizer")).thenReturn(DEFAULT_BODY);
         LlmProviderPort provider = mock(LlmProviderPort.class);
         StreamingChatModel streaming = mock(StreamingChatModel.class);
         when(provider.getStreamingChatModel()).thenReturn(streaming);
@@ -369,9 +373,9 @@ class AgentSkillExecutionTest {
     /**
      * 构造测试 Skill 元数据。
      */
-    private AgentSkill skill(Long id, String name) {
+    private AgentSkill skill(String key, String name) {
         AgentSkill skill = new AgentSkill();
-        skill.setId(id);
+        skill.setKey(key);
         skill.setName(name);
         skill.setDescription("用途");
         return skill;

@@ -156,8 +156,8 @@ public class AgentRequest {
     private List<Long> mcpServerIds;
 
     /**
-     * 内置 Skill ID，更新时 null 表示保留原挂载。
+     * 内置 Skill 键，更新时 null 表示保留原挂载。
      */
-    @Schema(description = "绑定的 Skill ID 列表；更新时 null 表示不修改绑定，空数组表示清空绑定")
-    private List<Long> skillIds;
+    @Schema(description = "绑定的 Skill 键 列表；更新时 null 表示不修改绑定，空数组表示清空绑定")
+    private List<String> skillKeys;
 }

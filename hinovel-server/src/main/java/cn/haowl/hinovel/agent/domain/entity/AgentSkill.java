@@ -11,9 +11,9 @@ import lombok.Data;
 public class AgentSkill {
 
     /**
-     * 随资源发布的稳定 ID。
+     * 同时作为资源目录名的稳定键。
      */
-    private Long id;
+    private String key;
 
     /**
      * 配置与执行时显示的名称。

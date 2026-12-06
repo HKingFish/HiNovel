@@ -15,7 +15,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import static cn.haowl.hinovel.agent.constant.SkillConstants.DE_AI_SKILL_ID;
+import static cn.haowl.hinovel.agent.constant.SkillConstants.AUTHOR_STYLE_SKILL_KEY;
+import static cn.haowl.hinovel.agent.constant.SkillConstants.CHAPTER_REVIEW_SKILL_KEY;
+import static cn.haowl.hinovel.agent.constant.SkillConstants.DE_AI_SKILL_KEY;
+import static cn.haowl.hinovel.agent.constant.SkillConstants.DIALOGUE_SKILL_KEY;
+import static cn.haowl.hinovel.agent.constant.SkillConstants.EDITING_TEMPLATE_ID;
 import static cn.haowl.hinovel.agent.constant.SkillConstants.WRITING_TEMPLATE_ID;
 import static cn.haowl.hinovel.agent.enums.AgentErrorCodeConstants.AGENT_BUILTIN_CANNOT_DELETE;
 import static cn.haowl.hinovel.agent.enums.AgentErrorCodeConstants.AGENT_NOT_OWNED;
@@ -68,11 +72,13 @@ public class AgentService {
         applyModelConfig(agent, request);
 
         agent = agentRepository.save(agent);
-        List<Long> skillIds = request.getSkillIds();
-        if (skillIds == null && WRITING_TEMPLATE_ID.equals(request.getRoleId())) {
-            skillIds = List.of(DE_AI_SKILL_ID);
+        List<String> skillKeys = request.getSkillKeys();
+        if (skillKeys == null && WRITING_TEMPLATE_ID.equals(request.getRoleId())) {
+            skillKeys = List.of(DE_AI_SKILL_KEY, DIALOGUE_SKILL_KEY, AUTHOR_STYLE_SKILL_KEY);
+        } else if (skillKeys == null && EDITING_TEMPLATE_ID.equals(request.getRoleId())) {
+            skillKeys = List.of(CHAPTER_REVIEW_SKILL_KEY);
         }
-        applySkillBindings(agent, skillIds);
+        applySkillBindings(agent, skillKeys);
         log.info("[create][Agent 创建成功: id={}, userId={}]", agent.getId(), userId);
         return agent;
     }
@@ -94,7 +100,7 @@ public class AgentService {
      */
     public List<Agent> listBuiltin() {
         List<Agent> agents = agentRepository.findBuiltinAgents();
-        fillSkillIds(agents);
+        fillSkillKeys(agents);
         return agents;
     }
 
@@ -106,7 +112,7 @@ public class AgentService {
      */
     public List<Agent> listAvailable(Long userId) {
         List<Agent> agents = agentRepository.findAvailableByUserId(userId);
-        fillSkillIds(agents);
+        fillSkillKeys(agents);
         return agents;
     }
 
@@ -125,7 +131,7 @@ public class AgentService {
         if (!agent.isAvailableTo(userId)) {
             throw exception(AGENT_NOT_OWNED);
         }
-        agent.setSkillIds(skillService.listBoundSkillIds(agent.getId()).stream().map(Long::intValue).toList());
+        agent.setSkillKeys(skillService.listBoundSkillKeys(agent.getId()));
         return agent;
     }
 
@@ -155,8 +161,8 @@ public class AgentService {
 
         agent = agentRepository.save(agent);
 
-        // 按传入的 skillIds 替换绑定（null 表示不修改）
-        applySkillBindings(agent, request.getSkillIds());
+        // 按传入的 skillKeys 替换绑定（null 表示不修改）
+        applySkillBindings(agent, request.getSkillKeys());
 
         log.info("[update][Agent 更新成功: id={}]", agentId);
         return agent;
@@ -221,33 +227,33 @@ public class AgentService {
     }
 
     /**
-     * 按请求中的 skillIds 替换 Agent 绑定，并把最终绑定回填到返回体。
+     * 按请求中的 skillKeys 替换 Agent 绑定，并把最终绑定回填到返回体。
      *
      * @param agent    Agent 实体
-     * @param skillIds 请求中的 Skill ID 列表，null 表示不修改
+     * @param skillKeys 请求中的 Skill 键列表，null 表示不修改
      */
-    private void applySkillBindings(Agent agent, List<Long> skillIds) {
-        if (skillIds != null) {
-            skillService.replaceAgentBindings(agent.getId(), skillIds);
+    private void applySkillBindings(Agent agent, List<String> skillKeys) {
+        if (skillKeys != null) {
+            skillService.replaceAgentBindings(agent.getId(), skillKeys);
         }
-        agent.setSkillIds(skillService.listBoundSkillIds(agent.getId()).stream().map(Long::intValue).toList());
+        agent.setSkillKeys(skillService.listBoundSkillKeys(agent.getId()));
     }
 
     /**
-     * 批量填充 Agent 列表的 skillIds。
+     * 批量填充 Agent 列表的 skillKeys。
      *
      * @param agents Agent 列表
      */
-    private void fillSkillIds(List<Agent> agents) {
+    private void fillSkillKeys(List<Agent> agents) {
         if (agents == null || agents.isEmpty()) {
             return;
         }
         List<Long> agentIds = agents.stream().map(Agent::getId).toList();
-        Map<Long, List<Integer>> skillIdsByAgent = skillService.listBindings(agentIds).stream()
+        Map<Long, List<String>> skillKeysByAgent = skillService.listBindings(agentIds).stream()
             .collect(Collectors.groupingBy(AgentSkillBinding::getAgentId,
-                Collectors.mapping(binding -> binding.getSkillId().intValue(), Collectors.toList())));
+                Collectors.mapping(AgentSkillBinding::getSkillKey, Collectors.toList())));
         for (Agent agent : agents) {
-            agent.setSkillIds(List.copyOf(skillIdsByAgent.getOrDefault(agent.getId(), List.of())));
+            agent.setSkillKeys(List.copyOf(skillKeysByAgent.getOrDefault(agent.getId(), List.of())));
         }
     }
 }

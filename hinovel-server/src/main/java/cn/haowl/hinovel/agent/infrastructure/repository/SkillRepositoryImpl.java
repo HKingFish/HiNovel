@@ -25,8 +25,8 @@ public class SkillRepositoryImpl implements SkillRepository {
     private AgentSkillBindingMapper agentSkillBindingMapper;
 
     @Override
-    public List<Long> findSkillIdsByAgentId(Long agentId) {
-        return agentSkillBindingMapper.selectByAgentId(agentId).stream().map(AgentSkillBinding::getSkillId).toList();
+    public List<String> findSkillKeysByAgentId(Long agentId) {
+        return agentSkillBindingMapper.selectByAgentId(agentId).stream().map(AgentSkillBinding::getSkillKey).toList();
     }
 
     @Override
@@ -36,10 +36,10 @@ public class SkillRepositoryImpl implements SkillRepository {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void replaceBindings(Long agentId, Collection<Long> skillIds) {
+    public void replaceBindings(Long agentId, Collection<String> skillKeys) {
         agentSkillBindingMapper.deleteByAgentId(agentId);
-        for (Long skillId : skillIds) {
-            agentSkillBindingMapper.insertBinding(agentId, skillId);
+        for (String skillKey : skillKeys) {
+            agentSkillBindingMapper.insertBinding(agentId, skillKey);
         }
     }
 }

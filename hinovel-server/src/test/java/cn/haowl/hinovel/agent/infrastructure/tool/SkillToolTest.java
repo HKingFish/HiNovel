@@ -28,7 +28,7 @@ class SkillToolTest {
     @Test
     void returnsFullContentAndPublishesTheNameOnce() {
         String content = "开头" + "x".repeat(24_000) + "尾部";
-        SkillTool tool = new SkillTool(List.of(skill(1L, "冷峻悬疑")), id -> content);
+        SkillTool tool = new SkillTool(List.of(skill("cold-suspense", "冷峻悬疑")), key -> content);
 
         assertEquals(content, tool.loadSkill("冷峻悬疑"));
         assertEquals(content, tool.loadSkill("冷峻悬疑"));
@@ -43,7 +43,7 @@ class SkillToolTest {
      */
     @Test
     void unmountedStyleDoesNotReadTheResource() {
-        SkillTool tool = new SkillTool(List.of(), id -> fail("读取了未挂载的正文"));
+        SkillTool tool = new SkillTool(List.of(), key -> fail("读取了未挂载的正文"));
 
         assertTrue(tool.loadSkill("冷峻悬疑").contains("请继续处理请求"));
         assertEquals(SkillReadStatusEnum.FAILED, tool.readCalls().getFirst().getStatus());
@@ -55,8 +55,8 @@ class SkillToolTest {
      */
     @Test
     void recordsDefaultSuccessAndStyleFailureInOrder() {
-        SkillTool tool = new SkillTool(List.of(skill(3L, "去 AI 味"), skill(1L, "冷峻悬疑")), id -> {
-            if (Long.valueOf(1L).equals(id)) {
+        SkillTool tool = new SkillTool(List.of(skill("fiction-humanizer", "去 AI 味"), skill("cold-suspense", "冷峻悬疑")), key -> {
+            if ("cold-suspense".equals(key)) {
                 throw new UncheckedIOException(new IOException("资源不可读"));
             }
             return "去 AI 味正文";
@@ -79,8 +79,8 @@ class SkillToolTest {
     void logUsesStartOrderAndNamesUseFirstSuccessOrder() throws Exception {
         CountDownLatch firstStarted = new CountDownLatch(1);
         CountDownLatch allowFirstToFinish = new CountDownLatch(1);
-        SkillTool tool = new SkillTool(List.of(skill(1L, "冷峻悬疑"), skill(2L, "温暖细腻")), id -> {
-            if (Long.valueOf(1L).equals(id)) {
+        SkillTool tool = new SkillTool(List.of(skill("cold-suspense", "冷峻悬疑"), skill("warm-narrative", "温暖细腻")), key -> {
+            if ("cold-suspense".equals(key)) {
                 firstStarted.countDown();
                 try {
                     assertTrue(allowFirstToFinish.await(5, TimeUnit.SECONDS));
@@ -109,9 +109,9 @@ class SkillToolTest {
     /**
      * 构造测试 Skill 元数据。
      */
-    private AgentSkill skill(Long id, String name) {
+    private AgentSkill skill(String key, String name) {
         AgentSkill skill = new AgentSkill();
-        skill.setId(id);
+        skill.setKey(key);
         skill.setName(name);
         return skill;
     }

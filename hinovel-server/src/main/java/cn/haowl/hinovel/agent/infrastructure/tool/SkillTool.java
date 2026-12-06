@@ -17,7 +17,7 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static cn.haowl.hinovel.agent.constant.SkillConstants.DE_AI_SKILL_ID;
+import static cn.haowl.hinovel.agent.constant.SkillConstants.DE_AI_SKILL_KEY;
 import static cn.haowl.hinovel.agent.constant.SkillConstants.SKILL_READ_FAILED;
 
 /**
@@ -41,7 +41,7 @@ public class SkillTool {
     /**
      * 根据已授权的目录 ID 读取正文。
      */
-    private final Function<Long, String> readContent;
+    private final Function<String, String> readContent;
 
     /**
      * 按发起顺序保存读取及其结果。
@@ -66,7 +66,7 @@ public class SkillTool {
     /**
      * 为当次执行保存挂载和正文读取方式。
      */
-    public SkillTool(List<AgentSkill> skills, Function<Long, String> readContent) {
+    public SkillTool(List<AgentSkill> skills, Function<String, String> readContent) {
         this.boundSkills = skills.stream().collect(Collectors.toUnmodifiableMap(AgentSkill::getName, skill -> skill));
         this.readContent = readContent;
     }
@@ -75,7 +75,7 @@ public class SkillTool {
      * 判断当前执行是否挂载去 AI 味。
      */
     public boolean hasDefaultSkill() {
-        return boundSkills.values().stream().anyMatch(skill -> DE_AI_SKILL_ID.equals(skill.getId()));
+        return boundSkills.values().stream().anyMatch(skill -> DE_AI_SKILL_KEY.equals(skill.getKey()));
     }
 
     /**
@@ -83,10 +83,10 @@ public class SkillTool {
      */
     public String loadDefaultSkill() {
         return boundSkills.values().stream()
-                .filter(skill -> DE_AI_SKILL_ID.equals(skill.getId()))
-                .findFirst()
-                .map(skill -> loadSkill(skill.getName()))
-                .orElse("");
+            .filter(skill -> DE_AI_SKILL_KEY.equals(skill.getKey()))
+            .findFirst()
+            .map(skill -> loadSkill(skill.getName()))
+            .orElse("");
     }
 
     /**
@@ -134,7 +134,7 @@ public class SkillTool {
         AgentSkill skill = name == null ? null : boundSkills.get(name);
         if (skill != null) {
             try {
-                String content = readContent.apply(skill.getId());
+                String content = readContent.apply(skill.getKey());
                 synchronized (this) {
                     if (cancelled) {
                         return "当前调用已取消。";
@@ -146,7 +146,7 @@ public class SkillTool {
                 }
                 return content;
             } catch (RuntimeException e) {
-                log.warn("[loadSkill][读取失败，skillId={}，异常类型={}]", skill.getId(), e.getClass().getSimpleName());
+                log.warn("[loadSkill][读取失败，skillKey={}，异常类型={}]", skill.getKey(), e.getClass().getSimpleName());
             }
         }
         return "无法读取 Skill「" + name + "」。请继续处理请求。若这是用户指定的风格，请说明本次未加载。";

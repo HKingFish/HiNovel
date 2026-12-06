@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
 /**
  * AgentService 与 Skill 绑定的单元测试。
  *
- * 覆盖 skillIds 的三种语义：未传表示不修改、空数组表示清空、有效列表表示替换。
+ * 覆盖 skillKeys 的三种语义：未传表示不修改、空数组表示清空、有效列表表示替换。
  */
 @ExtendWith(MockitoExtension.class)
 class AgentServiceSkillBindingTest {
@@ -67,10 +67,10 @@ class AgentServiceSkillBindingTest {
     private AgentService agentService;
 
     /**
-     * 验证创作模板默认挂载去 AI 味 Skill。
+     * 验证创作模板默认挂载三个写作 Skill。
      */
     @Test
-    void createFromWritingTemplateDefaultsToDeAiSkill() {
+    void createFromWritingTemplateDefaultsToWritingSkills() {
         AgentRequest request = request(null);
         request.setRoleId(101L);
         when(agentRepository.save(any(Agent.class))).thenAnswer(invocation -> {
@@ -78,12 +78,24 @@ class AgentServiceSkillBindingTest {
             saved.setId(AGENT_ID);
             return saved;
         });
-        when(skillService.listBoundSkillIds(AGENT_ID)).thenReturn(List.of(3L));
+        when(skillService.listBoundSkillKeys(AGENT_ID)).thenReturn(List.of("fiction-humanizer", "character-dialogue", "author-voice"));
 
         Agent result = agentService.create(USER_ID, request);
 
-        verify(skillService).replaceAgentBindings(AGENT_ID, List.of(3L));
-        assertEquals(List.of(3), result.getSkillIds());
+        verify(skillService).replaceAgentBindings(AGENT_ID, List.of("fiction-humanizer", "character-dialogue", "author-voice"));
+        assertEquals(List.of("fiction-humanizer", "character-dialogue", "author-voice"), result.getSkillKeys());
+    }
+
+    /** 验证审核模板默认挂载章节审稿。 */
+    @Test
+    void createFromEditingTemplateDefaultsToChapterReview() {
+        AgentRequest request = request(null);
+        request.setRoleId(103L);
+        when(agentRepository.save(any(Agent.class))).thenReturn(existingAgent());
+        when(skillService.listBoundSkillKeys(AGENT_ID)).thenReturn(List.of("chapter-review"));
+
+        assertEquals(List.of("chapter-review"), agentService.create(USER_ID, request).getSkillKeys());
+        verify(skillService).replaceAgentBindings(AGENT_ID, List.of("chapter-review"));
     }
 
     /**
@@ -95,7 +107,7 @@ class AgentServiceSkillBindingTest {
         request.setRoleId(101L);
         when(agentRepository.save(any(Agent.class))).thenReturn(existingAgent());
 
-        assertTrue(agentService.create(USER_ID, request).getSkillIds().isEmpty());
+        assertTrue(agentService.create(USER_ID, request).getSkillKeys().isEmpty());
         verify(skillService).replaceAgentBindings(AGENT_ID, List.of());
     }
 
@@ -107,7 +119,7 @@ class AgentServiceSkillBindingTest {
         AgentRequest request = request(null);
         when(agentRepository.save(any(Agent.class))).thenReturn(existingAgent());
 
-        assertTrue(agentService.create(USER_ID, request).getSkillIds().isEmpty());
+        assertTrue(agentService.create(USER_ID, request).getSkillKeys().isEmpty());
         verify(skillService, never()).replaceAgentBindings(anyLong(), any());
     }
 
@@ -119,7 +131,7 @@ class AgentServiceSkillBindingTest {
         when(agentRepository.findByIdForUpdate(AGENT_ID)).thenReturn(Optional.of(existingAgent()));
 
         assertEquals(1003010003, assertThrows(BusinessException.class,
-                () -> agentService.update(AGENT_ID, 2L, request(List.of(1L)))).getCode());
+                () -> agentService.update(AGENT_ID, 2L, request(List.of("cold-suspense")))).getCode());
         verify(skillService, never()).replaceAgentBindings(anyLong(), any());
         verify(agentRepository, never()).save(any(Agent.class));
     }
@@ -131,84 +143,84 @@ class AgentServiceSkillBindingTest {
     void listBuiltinFillsTemplateBindings() {
         Agent template = existingAgent();
         when(agentRepository.findBuiltinAgents()).thenReturn(List.of(template));
-        when(skillService.listBindings(List.of(AGENT_ID))).thenReturn(List.of(binding(3L)));
+        when(skillService.listBindings(List.of(AGENT_ID))).thenReturn(List.of(binding("fiction-humanizer")));
 
-        assertEquals(List.of(3), agentService.listBuiltin().getFirst().getSkillIds());
+        assertEquals(List.of("fiction-humanizer"), agentService.listBuiltin().getFirst().getSkillKeys());
     }
 
     /**
      * 验证省略 Skill ID 时保留挂载。
      */
     @Test
-    void updateWithoutSkillIdsKeepsBindings() {
+    void updateWithoutSkillKeysKeepsBindings() {
         Agent agent = existingAgent();
         when(agentRepository.findByIdForUpdate(AGENT_ID)).thenReturn(Optional.of(agent));
         when(agentRepository.save(any(Agent.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(skillService.listBoundSkillIds(AGENT_ID)).thenReturn(List.of(1L));
+        when(skillService.listBoundSkillKeys(AGENT_ID)).thenReturn(List.of("cold-suspense"));
 
         Agent result = agentService.update(AGENT_ID, USER_ID, request(null));
 
         verify(skillService, never()).replaceAgentBindings(anyLong(), any());
-        assertEquals(List.of(1), result.getSkillIds());
+        assertEquals(List.of("cold-suspense"), result.getSkillKeys());
     }
 
     /**
      * 验证空列表会清除已有挂载。
      */
     @Test
-    void updateWithEmptySkillIdsClearsBindings() {
+    void updateWithEmptySkillKeysClearsBindings() {
         Agent agent = existingAgent();
         when(agentRepository.findByIdForUpdate(AGENT_ID)).thenReturn(Optional.of(agent));
         when(agentRepository.save(any(Agent.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(skillService.listBoundSkillIds(AGENT_ID)).thenReturn(List.of());
+        when(skillService.listBoundSkillKeys(AGENT_ID)).thenReturn(List.of());
 
         Agent result = agentService.update(AGENT_ID, USER_ID, request(List.of()));
 
         verify(skillService).replaceAgentBindings(AGENT_ID, List.of());
-        assertTrue(result.getSkillIds().isEmpty());
+        assertTrue(result.getSkillKeys().isEmpty());
     }
 
     /**
      * 验证新列表会替换已有挂载。
      */
     @Test
-    void updateWithSkillIdsReplacesBindings() {
+    void updateWithSkillKeysReplacesBindings() {
         Agent agent = existingAgent();
         when(agentRepository.findByIdForUpdate(AGENT_ID)).thenReturn(Optional.of(agent));
         when(agentRepository.save(any(Agent.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(skillService.listBoundSkillIds(AGENT_ID)).thenReturn(List.of(1L, 2L));
+        when(skillService.listBoundSkillKeys(AGENT_ID)).thenReturn(List.of("cold-suspense", "warm-narrative"));
 
-        Agent result = agentService.update(AGENT_ID, USER_ID, request(List.of(1L, 2L)));
+        Agent result = agentService.update(AGENT_ID, USER_ID, request(List.of("cold-suspense", "warm-narrative")));
 
-        verify(skillService).replaceAgentBindings(AGENT_ID, List.of(1L, 2L));
-        assertEquals(List.of(1, 2), result.getSkillIds());
+        verify(skillService).replaceAgentBindings(AGENT_ID, List.of("cold-suspense", "warm-narrative"));
+        assertEquals(List.of("cold-suspense", "warm-narrative"), result.getSkillKeys());
     }
 
     /**
      * 验证可用列表按 Agent 回填挂载。
      */
     @Test
-    void listAvailableFillsSkillIdsPerAgent() {
+    void listAvailableFillsSkillKeysPerAgent() {
         Agent first = existingAgent();
         Agent second = existingAgent();
         second.setId(11L);
         when(agentRepository.findAvailableByUserId(USER_ID)).thenReturn(List.of(first, second));
         when(skillService.listBindings(List.of(AGENT_ID, 11L)))
-            .thenReturn(List.of(binding(1L)));
+            .thenReturn(List.of(binding("cold-suspense")));
 
         List<Agent> agents = agentService.listAvailable(USER_ID);
 
-        assertEquals(List.of(1), agents.get(0).getSkillIds());
-        assertTrue(agents.get(1).getSkillIds().isEmpty());
+        assertEquals(List.of("cold-suspense"), agents.get(0).getSkillKeys());
+        assertTrue(agents.get(1).getSkillKeys().isEmpty());
     }
 
     /**
      * 构建测试 Agent 的挂载关系。
      */
-    private AgentSkillBinding binding(Long skillId) {
+    private AgentSkillBinding binding(String skillKey) {
         AgentSkillBinding binding = new AgentSkillBinding();
         binding.setAgentId(AGENT_ID);
-        binding.setSkillId(skillId);
+        binding.setSkillKey(skillKey);
         return binding;
     }
 
@@ -224,14 +236,14 @@ class AgentServiceSkillBindingTest {
     /**
      * 构建指定 Skill 挂载的请求。
      */
-    private AgentRequest request(List<Long> skillIds) {
+    private AgentRequest request(List<String> skillKeys) {
         AgentRequest request = new AgentRequest();
         request.setName("我的写作助手");
         request.setDescription("描述");
         request.setSystemPrompt("你是写作助手");
         request.setLlmProviderId(202L);
         request.setModelName("deepseek-chat");
-        request.setSkillIds(skillIds);
+        request.setSkillKeys(skillKeys);
         return request;
     }
 }

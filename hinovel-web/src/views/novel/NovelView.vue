@@ -179,10 +179,7 @@
                                 <div
                                     class="chapter-item"
                                     :class="{ active: currentChapterId === chapter.id }"
-                                    @click="
-                                        selectChapter(chapter.id)
-                                        editorSection = 'content'
-                                    "
+                                    @click="openChapterContent(chapter.id)"
                                 >
                                     <div class="chapter-content">
                                         <div class="chapter-header-row">
@@ -3009,6 +3006,11 @@ const loadNovelOutline = async () => {
     } finally {
         isLoadingOutline.value = false
     }
+}
+
+const openChapterContent = (id: string) => {
+    void selectChapter(id)
+    editorSection.value = 'content'
 }
 
 // 选择章节

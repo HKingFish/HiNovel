@@ -86,10 +86,10 @@
                     <div class="info-row">
                         <span class="info-label">Skill</span>
                         <div class="param-tags">
-                            <el-tag v-for="id in agent.skillIds" :key="id" effect="plain" size="small">
-                                {{ skillNames.get(id) ?? `Skill #${id}` }}
+                            <el-tag v-for="key in agent.skillKeys" :key="key" effect="plain" size="small">
+                                {{ skillNames.get(key) ?? key }}
                             </el-tag>
-                            <span v-if="!agent.skillIds?.length" class="info-value">未挂载</span>
+                            <span v-if="!agent.skillKeys?.length" class="info-value">未挂载</span>
                         </div>
                     </div>
                     <div class="info-row">
@@ -150,16 +150,16 @@
                             v-model="skillSelection"
                             :disabled="skillDirectory === null"
                             :placeholder="
-                                !isEditing && formData.skillIds === undefined ? '使用默认挂载' : '选择内置 Skill'
+                                !isEditing && formData.skillKeys === undefined ? '使用默认挂载' : '选择内置 Skill'
                             "
                             multiple
                             style="width: 100%"
                         >
                             <el-option
                                 v-for="skill in skillOptions"
-                                :key="skill.id"
+                                :key="skill.key"
                                 :label="skill.name"
-                                :value="skill.id"
+                                :value="skill.key"
                             >
                                 <span :title="skill.description">{{ skill.name }}</span>
                             </el-option>
@@ -169,23 +169,22 @@
                         </el-button>
                         <template v-if="!isEditing">
                             <el-button
-                                v-if="formData.skillIds === undefined"
+                                v-if="formData.skillKeys === undefined"
                                 :disabled="skillDirectory === null"
                                 link
                                 type="primary"
-                                @click="formData.skillIds = []"
+                                @click="formData.skillKeys = []"
                                 >不挂载 Skill</el-button
                             >
-                            <el-button v-else link type="primary" @click="formData.skillIds = undefined"
+                            <el-button v-else link type="primary" @click="formData.skillKeys = undefined"
                                 >恢复默认挂载</el-button
                             >
-                            <span v-if="formData.skillIds?.length === 0">不挂载 Skill</span>
+                            <span v-if="formData.skillKeys?.length === 0">不挂载 Skill</span>
                             <span v-if="selectedTemplate" class="skill-template-summary">
                                 模板当前挂载
                                 {{
-                                    selectedTemplate.skillIds
-                                        ?.map((id) => skillNames.get(id) ?? `Skill #${id}`)
-                                        .join('、') || '无'
+                                    selectedTemplate.skillKeys?.map((key) => skillNames.get(key) ?? key).join('、') ||
+                                    '无'
                                 }}
                             </span>
                         </template>
@@ -395,7 +394,7 @@ const agents = ref<AgentConfig[]>([])
 const llmProviders = ref<LlmProviderOption[]>([])
 const defaultConfigs = ref<AgentConfig[]>([])
 const skillDirectory = ref<AgentSkill[] | null>(null)
-const skillNames = computed(() => new Map(skillDirectory.value?.map((skill) => [skill.id, skill.name])))
+const skillNames = computed(() => new Map(skillDirectory.value?.map((skill) => [skill.key, skill.name])))
 const readOnlyAgentIds = ref(new Set<AgentConfig['id']>())
 const selectedTemplateId = ref<AgentConfig['id']>()
 const selectedTemplate = computed(() => defaultConfigs.value.find((config) => config.id === selectedTemplateId.value))
@@ -420,19 +419,19 @@ const formData = ref<AgentRequestDto>({
 })
 
 const skillSelection = computed({
-    get: () => formData.value.skillIds ?? editingAgent.value?.skillIds ?? [],
-    set: (ids: number[]) => {
-        const original = editingAgent.value?.skillIds ?? []
+    get: () => formData.value.skillKeys ?? editingAgent.value?.skillKeys ?? [],
+    set: (keys: string[]) => {
+        const original = editingAgent.value?.skillKeys ?? []
         const unchanged =
-            editingAgent.value && ids.length === original.length && ids.every((id) => original.includes(id))
-        formData.value.skillIds = unchanged ? undefined : ids
+            editingAgent.value && keys.length === original.length && keys.every((key) => original.includes(key))
+        formData.value.skillKeys = unchanged ? undefined : keys
     },
 })
 
 const skillOptions = computed(() => {
     const catalog = skillDirectory.value ?? []
-    const missing = skillSelection.value.filter((id) => !skillNames.value.has(id))
-    return [...catalog, ...missing.map((id) => ({ id, name: `Skill #${id}`, description: '当前目录中没有此 Skill' }))]
+    const missing = skillSelection.value.filter((key) => !skillNames.value.has(key))
+    return [...catalog, ...missing.map((key) => ({ key, name: key, description: '当前目录中没有此 Skill' }))]
 })
 
 const formRules: FormRules = {

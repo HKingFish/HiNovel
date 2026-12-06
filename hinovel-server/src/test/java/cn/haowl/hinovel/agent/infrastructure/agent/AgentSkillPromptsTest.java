@@ -19,7 +19,7 @@ class AgentSkillPromptsTest {
     @Test
     void exposesMountedMetadataAndReadInstructions() {
         AgentSkill skill = new AgentSkill();
-        skill.setId(1L);
+        skill.setKey("cold-suspense");
         skill.setName("冷峻悬疑");
         skill.setDescription("短句、动作与留白");
 

@@ -108,12 +108,12 @@ public class Agent extends BaseEntity {
     private Integer sortOrder;
 
     /**
-     * 绑定的 Skill ID 列表。
+     * 绑定的 Skill 键 列表。
      *
      * 非持久化字段，由绑定表关联查询后填充；无绑定时为空数组。
      */
     @TableField(exist = false)
-    private List<Integer> skillIds;
+    private List<String> skillKeys;
 
     /**
      * 创建用户自定义 Agent。

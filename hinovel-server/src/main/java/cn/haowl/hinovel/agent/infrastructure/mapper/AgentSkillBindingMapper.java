@@ -19,16 +19,16 @@ import java.util.List;
 public interface AgentSkillBindingMapper extends BaseMapper<AgentSkillBinding> {
 
     /**
-     * 查询 Agent 的挂载，按 Skill ID 排序。
+     * 查询 Agent 的挂载，按 Skill 键 排序。
      */
     default List<AgentSkillBinding> selectByAgentId(Long agentId) {
         return selectList(new LambdaQueryWrapper<AgentSkillBinding>()
                 .eq(AgentSkillBinding::getAgentId, agentId)
-                .orderByAsc(AgentSkillBinding::getSkillId));
+                .orderByAsc(AgentSkillBinding::getSkillKey));
     }
 
     /**
-     * 批量查询挂载，按 Agent ID 和 Skill ID 排序。
+     * 批量查询挂载，按 Agent ID 和 Skill 键 排序。
      */
     default List<AgentSkillBinding> selectByAgentIds(Collection<Long> agentIds) {
         if (agentIds.isEmpty()) {
@@ -36,7 +36,7 @@ public interface AgentSkillBindingMapper extends BaseMapper<AgentSkillBinding> {
         }
         return selectList(new LambdaQueryWrapper<AgentSkillBinding>()
                 .in(AgentSkillBinding::getAgentId, agentIds)
-                .orderByAsc(AgentSkillBinding::getAgentId, AgentSkillBinding::getSkillId));
+                .orderByAsc(AgentSkillBinding::getAgentId, AgentSkillBinding::getSkillKey));
     }
 
     /**
@@ -50,6 +50,6 @@ public interface AgentSkillBindingMapper extends BaseMapper<AgentSkillBinding> {
     /**
      * 插入一个复合主键挂载。
      */
-    @Insert("INSERT INTO agent_skill_binding (agent_id, skill_id) VALUES (#{agentId}, #{skillId})")
-    void insertBinding(@Param("agentId") Long agentId, @Param("skillId") Long skillId);
+    @Insert("INSERT INTO agent_skill_binding (agent_id, skill_key) VALUES (#{agentId}, #{skillKey})")
+    void insertBinding(@Param("agentId") Long agentId, @Param("skillKey") String skillKey);
 }

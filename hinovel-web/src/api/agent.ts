@@ -1,5 +1,5 @@
 import http from './http'
-import {stringifyWithLongIds} from './json-long-ids'
+import { stringifyWithLongIds } from './json-long-ids'
 
 const AGENT_REQUEST_LONG_IDS = ['llmProviderId', 'roleId']
 
@@ -21,7 +21,7 @@ export interface AgentConfig {
     topP: number
     maxIterations: number
     isBuiltin: number
-    skillIds?: number[] | null
+    skillKeys?: string[] | null
     sortOrder?: number
     createTime: string
     updateTime: string
@@ -42,18 +42,18 @@ export interface AgentRequestDto {
     topP?: number
     maxIterations?: number
     roleId?: number | string
-    skillIds?: number[]
+    skillKeys?: string[]
     mcpServerIds?: number[]
 }
 
 export interface AgentSkill {
-    id: number
+    key: string
     name: string
     description: string
 }
 
 export const getAgentSkills = async (): Promise<AgentSkill[]> => {
-    const res = await http.get<never, {data: AgentSkill[]}>('/api/agent/skills')
+    const res = await http.get<never, { data: AgentSkill[] }>('/api/agent/skills')
     return res.data
 }
 

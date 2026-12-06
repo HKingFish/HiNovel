@@ -13,9 +13,9 @@ import java.util.List;
 public interface SkillRepository {
 
     /**
-     * 查询 Agent 的 Skill ID。
+     * 查询 Agent 的 Skill 键。
      */
-    List<Long> findSkillIdsByAgentId(Long agentId);
+    List<String> findSkillKeysByAgentId(Long agentId);
 
     /**
      * 批量查询 Agent 的 Skill 挂载。
@@ -25,5 +25,5 @@ public interface SkillRepository {
     /**
      * 整体替换挂载，空集合表示清空。
      */
-    void replaceBindings(Long agentId, Collection<Long> skillIds);
+    void replaceBindings(Long agentId, Collection<String> skillKeys);
 }

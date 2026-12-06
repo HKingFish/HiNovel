@@ -18,7 +18,7 @@ public class AgentSkillBinding {
     private Long agentId;
 
     /**
-     * 内置 Skill ID，复合主键第二列。
+     * 内置 Skill 键，复合主键第二列。
      */
-    private Long skillId;
+    private String skillKey;
 }

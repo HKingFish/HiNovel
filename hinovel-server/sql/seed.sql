@@ -20,9 +20,10 @@ VALUES (
     0
 ) ON DUPLICATE KEY UPDATE id = id;
 
--- 首次初始化创作模板时挂载去 AI 味，重复执行 seed 时保留用户修改。
+-- 首次初始化模板时挂载 Skill，重复执行 seed 时保留用户修改。
 START TRANSACTION;
 SELECT COUNT(*) INTO @writing_template_exists FROM agent_config WHERE id = 101;
+SELECT COUNT(*) INTO @editing_template_exists FROM agent_config WHERE id = 103;
 
 -- 内置 Agent 模板（user_id=0，供用户创建小说时选用）
 INSERT INTO agent_config (
@@ -56,9 +57,17 @@ INSERT INTO agent_config (
 )
 ON DUPLICATE KEY UPDATE id = id;
 
-INSERT INTO agent_skill_binding (agent_id, skill_id)
-SELECT 101, 3 FROM DUAL WHERE @writing_template_exists = 0
-ON DUPLICATE KEY UPDATE skill_id = 3;
+INSERT INTO agent_skill_binding (agent_id, skill_key)
+SELECT skill_defaults.agent_id, skill_defaults.skill_key
+FROM (
+    SELECT 101 AS agent_id, 'fiction-humanizer' AS skill_key
+    UNION ALL SELECT 101, 'character-dialogue'
+    UNION ALL SELECT 101, 'author-voice'
+    UNION ALL SELECT 103, 'chapter-review'
+) AS skill_defaults
+WHERE (skill_defaults.agent_id = 101 AND @writing_template_exists = 0)
+   OR (skill_defaults.agent_id = 103 AND @editing_template_exists = 0)
+ON DUPLICATE KEY UPDATE skill_key = skill_defaults.skill_key;
 COMMIT;
 
 -- LLM 提供方参考模板（默认禁用，用户自行配置 API Key 后启用）

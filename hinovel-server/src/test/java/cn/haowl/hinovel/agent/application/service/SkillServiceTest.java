@@ -46,38 +46,41 @@ class SkillServiceTest {
     }
 
     /**
-     * 验证目录从资源读取固定的三个 Skill。
+     * 验证目录从资源读取全部内置 Skill。
      */
     @Test
-    void catalogReturnsThreeStableEntriesWithoutQueryingTheDatabase() {
+    void catalogReturnsStableEntriesWithoutQueryingTheDatabase() {
         List<AgentSkill> items = skillService.listBuiltin();
 
-        assertEquals(List.of(1L, 2L, 3L), items.stream().map(AgentSkill::getId).toList());
-        assertEquals(List.of("冷峻悬疑", "温暖细腻", "去 AI 味"),
+        assertEquals(List.of("cold-suspense", "warm-narrative", "fiction-humanizer", "character-dialogue", "author-voice", "chapter-review"), items.stream().map(AgentSkill::getKey).toList());
+        assertEquals(List.of("冷峻悬疑", "温暖细腻", "去 AI 味", "人物对白", "作者文风", "章节审稿"),
                 items.stream().map(AgentSkill::getName).toList());
         assertTrue(items.stream().noneMatch(item -> item.getDescription().isBlank()));
         verifyNoInteractions(skillRepository);
     }
 
     /**
-     * 验证三个 Skill 正文各自对应的风格。
+     * 验证稳定键 对应各自的正文。
      */
     @Test
-    void resourceContentMatchesTheThreeStyles() {
-        assertTrue(skillService.readContent(1L).contains("未解决的事实"));
-        assertTrue(skillService.readContent(2L).contains("共同记忆"));
-        assertTrue(skillService.readContent(3L).contains("删去重复解释"));
+    void resourceContentMatchesCatalog() {
+        assertTrue(skillService.readContent("cold-suspense").contains("未解决的事实"));
+        assertTrue(skillService.readContent("warm-narrative").contains("共同记忆"));
+        assertTrue(skillService.readContent("fiction-humanizer").contains("删去重复解释"));
+        assertTrue(skillService.readContent("character-dialogue").contains("明面目的"));
+        assertTrue(skillService.readContent("author-voice").contains("作者改稿"));
+        assertTrue(skillService.readContent("chapter-review").contains("知识或能力越界"));
     }
 
     /**
-     * 验证无效 Skill ID 拒绝整次替换。
+     * 验证无效 Skill 键 拒绝整次替换。
      */
     @Test
     void unknownOrNullIdRejectsTheWholeReplacement() {
         assertEquals(1003011001, assertThrows(BusinessException.class,
-                () -> skillService.replaceAgentBindings(10L, List.of(1L, 99L))).getCode());
+                () -> skillService.replaceAgentBindings(10L, List.of("cold-suspense", "unknown-skill"))).getCode());
         assertEquals(1003011001, assertThrows(BusinessException.class,
-                () -> skillService.replaceAgentBindings(10L, Arrays.asList(1L, null))).getCode());
+                () -> skillService.replaceAgentBindings(10L, Arrays.asList("cold-suspense", null))).getCode());
         verifyNoInteractions(skillRepository);
     }
 
@@ -86,9 +89,9 @@ class SkillServiceTest {
      */
     @Test
     void duplicateIdsAreRemovedBeforeSaving() {
-        skillService.replaceAgentBindings(10L, List.of(1L, 3L, 1L));
+        skillService.replaceAgentBindings(10L, List.of("cold-suspense", "fiction-humanizer", "cold-suspense"));
 
-        verify(skillRepository).replaceBindings(10L, List.of(1L, 3L));
+        verify(skillRepository).replaceBindings(10L, List.of("cold-suspense", "fiction-humanizer"));
     }
 
     /**

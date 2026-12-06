@@ -1,5 +1,8 @@
 [
-  {"id": 1, "name": "冷峻悬疑", "description": "短句、动作与留白"},
-  {"id": 2, "name": "温暖细腻", "description": "感官细节与人物关系"},
-  {"id": 3, "name": "去 AI 味", "description": "写作与润色时减少套路表达"}
+  {"key": "cold-suspense", "name": "冷峻悬疑", "description": "短句、动作与留白"},
+  {"key": "warm-narrative", "name": "温暖细腻", "description": "感官细节与人物关系"},
+  {"key": "fiction-humanizer", "name": "去 AI 味", "description": "减少小说套话和机械叙述，支持成稿诊断与局部润色"},
+  {"key": "character-dialogue", "name": "人物对白", "description": "创作、改写或诊断对白，区分人物声线、潜台词与动作节拍"},
+  {"key": "author-voice", "name": "作者文风", "description": "根据作者提供的样稿或亲改稿提炼文风，用于续写、改写或检查偏离"},
+  {"key": "chapter-review", "name": "章节审稿", "description": "审核章节的人物、时间线、设定和阅读体验，给出带原文依据的修改建议"}
 ]
